@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jansetu
+      POSTGRES_PASSWORD: j_local_dev
+      POSTGRES_DB: jansetu
+    ports:
+      - "5432:5432"
+    volumes:
+      - jansetu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jansetu -d jansetu"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  jansetu_pgdata:

@@ -1,0 +1,21 @@
+{
+  "name": "jansetu-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": { "node": ">=20.19.0" },
+  "scripts": {
+    "build:shared": "pnpm --filter @jansetu/shared build",
+    "build:api": "pnpm --filter @jansetu/api build",
+    "build:web": "pnpm --filter @jansetu/web build",
+    "dev": "pnpm --parallel --filter @jansetu/api --filter @jansetu/web dev",
+    "dev:web": "pnpm --filter @jansetu/web dev",
+    "dev:api": "pnpm --filter @jansetu/api dev",
+    "build": "pnpm --filter @jansetu/shared build && pnpm --filter @jansetu/api build && pnpm --filter @jansetu/web build",
+    "typecheck": "pnpm --filter @jansetu/shared build && pnpm --filter @jansetu/api typecheck && pnpm --filter @jansetu/web typecheck",
+    "db:generate": "pnpm --filter @jansetu/api db:generate",
+    "db:migrate": "pnpm --filter @jansetu/api db:migrate",
+    "db:seed": "pnpm --filter @jansetu/api db:seed"
+  },
+  "devDependencies": { "typescript": "5.9.3" }
+}

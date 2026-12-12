@@ -1,0 +1,218 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CITIZEN
+  INNOVATOR
+  OFFICIAL
+  ADMIN
+}
+
+enum ChallengeStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  CHANGES_REQUESTED
+  DECLINED
+  APPROVED
+  PUBLISHED
+  SOLUTION_SUBMITTED
+  UNDER_EVALUATION
+  SOLUTION_SELECTED
+  IMPLEMENTING
+  OUTCOME_PUBLISHED
+  CLOSED
+}
+
+enum SolutionStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_EVALUATION
+  CHANGES_REQUESTED
+  DECLINED
+  SELECTED
+}
+
+enum ReviewDecision {
+  CHANGES_REQUESTED
+  DECLINED
+  APPROVED
+  PUBLISHED
+}
+
+enum EvaluationDecision {
+  CHANGES_REQUESTED
+  DECLINED
+  SELECTED
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          Role           @default(CITIZEN)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  profile       UserProfile?
+  sessions      Session[]
+  challenges    Challenge[]
+  solutions     Solution[]
+  reviews       Review[]
+  evaluations   SolutionEvaluation[]
+  notifications Notification[]
+  activities    ChallengeActivity[]
+  auditLogs     AuditLog[]
+}
+
+model UserProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio          String?  @db.VarChar(600)
+  location     String?  @db.VarChar(160)
+  organization String?  @db.VarChar(180)
+  website      String?  @db.VarChar(240)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model ChallengeCategory {
+  id          String      @id @default(cuid())
+  slug        String      @unique @db.VarChar(48)
+  name        String      @unique @db.VarChar(100)
+  description String?     @db.VarChar(300)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  challenges  Challenge[]
+}
+
+model Challenge {
+  id          String          @id @default(cuid())
+  slug        String          @unique @db.VarChar(180)
+  title       String          @db.VarChar(120)
+  summary     String          @db.VarChar(240)
+  description String          @db.VarChar(5000)
+  location    String          @db.VarChar(160)
+  status      ChallengeStatus @default(DRAFT)
+  impact      String?         @db.VarChar(800)
+  outcome     String?         @db.VarChar(3000)
+  publishedAt DateTime?
+  closedAt    DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  authorId    String
+  author      User            @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  categoryId  String
+  category    ChallengeCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  solutions   Solution[]
+  reviews     Review[]
+  activities  ChallengeActivity[]
+  @@index([status, categoryId, createdAt])
+  @@index([location, status])
+  @@index([authorId, status, updatedAt])
+}
+
+model Solution {
+  id          String         @id @default(cuid())
+  title       String         @db.VarChar(120)
+  summary     String         @db.VarChar(240)
+  approach    String         @db.VarChar(5000)
+  status      SolutionStatus @default(DRAFT)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  submittedAt DateTime?
+  challengeId String
+  challenge   Challenge      @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  evaluations SolutionEvaluation[]
+  @@index([challengeId, status, createdAt])
+  @@index([authorId, status, updatedAt])
+}
+
+model Review {
+  id          String         @id @default(cuid())
+  decision    ReviewDecision
+  reason      String         @db.VarChar(1500)
+  privateNotes String?       @db.VarChar(3000)
+  createdAt   DateTime       @default(now())
+  reviewerId  String
+  reviewer    User           @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+  challengeId String
+  challenge   Challenge      @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  @@index([challengeId, createdAt])
+  @@index([reviewerId, createdAt])
+}
+
+model SolutionEvaluation {
+  id           String             @id @default(cuid())
+  decision     EvaluationDecision
+  reason       String             @db.VarChar(1500)
+  privateNotes String?            @db.VarChar(3000)
+  score        Int?
+  createdAt    DateTime           @default(now())
+  evaluatorId  String
+  evaluator    User               @relation(fields: [evaluatorId], references: [id], onDelete: Restrict)
+  solutionId   String
+  solution     Solution           @relation(fields: [solutionId], references: [id], onDelete: Cascade)
+  @@index([solutionId, createdAt])
+  @@index([evaluatorId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String    @db.VarChar(180)
+  body      String    @db.VarChar(1000)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action     String   @db.VarChar(80)
+  entityType String   @db.VarChar(48)
+  entityId   String   @db.VarChar(180)
+  reason     String?  @db.VarChar(1500)
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model ChallengeActivity {
+  id          String    @id @default(cuid())
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  actorId     String?
+  actor       User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action      String    @db.VarChar(80)
+  fromStatus  ChallengeStatus?
+  toStatus    ChallengeStatus?
+  reason      String?   @db.VarChar(1500)
+  isPublic    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  @@index([challengeId, isPublic, createdAt])
+  @@index([actorId, createdAt])
+}
